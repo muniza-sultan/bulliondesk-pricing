@@ -44,7 +44,7 @@ latency-sensitive, highest-write-volume component:
 
 - PHP 8.2+
 - Composer
-- Redis (see `metaldesk-infra`'s `docker-compose.yml` — run `docker compose up -d` there first)
+- Redis (see `bulliondesk-infra`'s `docker-compose.yml` — run `docker compose up -d` there first)
 
 ## Setup
 
@@ -93,5 +93,5 @@ persistence, broadcasting, and API layers don't change.
 
 ## Related repositories
 
-- `metaldesk` — the main application (orders, savings plans, portfolios, Filament admin)
-- `metaldesk-infra` — shared local infrastructure (Redis via Docker Compose)
+- [`bulliondesk`](https://github.com/muniza-sultan/bulliondesk) — the main application (auth, orders, savings plans, portfolios, notifications, Filament admin)
+- [`bulliondesk-infra`](https://github.com/muniza-sultan/bulliondesk-infra) — shared local infrastructure (Redis via Docker Compose)
