@@ -1,0 +1,182 @@
+openapi: 3.0.3
+info:
+  title: BullionDesk Pricing Service API
+  description: >
+    Owns live and historical precious-metal pricing. Generates simulated
+    market ticks, persists them, and publishes each tick to Redis pub/sub
+    (channels `prices.{CODE}` and `prices.all`) for real-time consumers.
+    This API is the read path for anything that needs current or historical
+    prices without subscribing to the live stream.
+  version: "1.0.0"
+servers:
+  - url: http://127.0.0.1:8001/api
+    description: Local development
+
+tags:
+  - name: Metals
+    description: Reference data for supported precious metals
+  - name: Prices
+    description: Live and historical price ticks
+
+paths:
+  /metals:
+    get:
+      tags: [Metals]
+      summary: List all supported metals with their latest known price
+      operationId: listMetals
+      responses:
+        "200":
+          description: Array of metals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Metal"
+              example:
+                data:
+                  - code: XAU
+                    name: Gold
+                    unit: gram
+                    purity: 999
+                    latest_price: 64.7060
+                    currency: EUR
+                    ticked_at: "2026-08-23T20:16:01+00:00"
+                  - code: XAG
+                    name: Silver
+                    unit: gram
+                    purity: 999
+                    latest_price: 0.8446
+                    currency: EUR
+                    ticked_at: "2026-08-23T20:16:01+00:00"
+
+  /prices/{code}/latest:
+    get:
+      tags: [Prices]
+      summary: Get the most recent price tick for a metal
+      operationId: getLatestPrice
+      parameters:
+        - $ref: "#/components/parameters/MetalCode"
+      responses:
+        "200":
+          description: Latest price tick
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PriceTick"
+              example:
+                data:
+                  price: 64.7060
+                  currency: EUR
+                  ticked_at: "2026-08-23T20:16:01+00:00"
+        "404":
+          description: Metal not found, or no price data recorded yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /prices/{code}/history:
+    get:
+      tags: [Prices]
+      summary: Get historical price ticks for a metal
+      operationId: getPriceHistory
+      parameters:
+        - $ref: "#/components/parameters/MetalCode"
+        - name: hours
+          in: query
+          description: How many hours of history to return (1-720). Defaults to 24.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 720
+            default: 24
+      responses:
+        "200":
+          description: Chronological array of price ticks (oldest first)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PriceTick"
+        "404":
+          description: Metal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  parameters:
+    MetalCode:
+      name: code
+      in: path
+      required: true
+      description: Three-letter metal code (case-insensitive)
+      schema:
+        type: string
+        enum: [XAU, XAG, XPT, XPD]
+      example: XAU
+
+  schemas:
+    Metal:
+      type: object
+      properties:
+        code:
+          type: string
+          example: XAU
+        name:
+          type: string
+          example: Gold
+        unit:
+          type: string
+          example: gram
+        purity:
+          type: integer
+          nullable: true
+          example: 999
+        latest_price:
+          type: number
+          format: float
+          nullable: true
+          example: 64.7060
+        currency:
+          type: string
+          nullable: true
+          example: EUR
+        ticked_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    PriceTick:
+      type: object
+      properties:
+        price:
+          type: number
+          format: float
+          example: 64.7060
+        currency:
+          type: string
+          example: EUR
+        ticked_at:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "No price data yet for this metal."

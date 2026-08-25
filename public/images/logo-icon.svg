@@ -1,0 +1,18 @@
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BullionDesk">
+  <defs>
+    <linearGradient id="bd-bar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="45%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="bd-shine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#1c1e24"/>
+  <polygon points="14,44 50,44 46,50 10,50" fill="url(#bd-bar)"/>
+  <polygon points="15,34 49,34 46,40 11,40" fill="url(#bd-bar)"/>
+  <polygon points="16,24 48,24 46,30 12,30" fill="url(#bd-bar)"/>
+  <polygon points="16,24 48,24 46,30 12,30" fill="url(#bd-shine)"/>
+</svg>
