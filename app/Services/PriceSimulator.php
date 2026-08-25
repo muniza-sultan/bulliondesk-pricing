@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\PriceSourceInterface;
 use App\Models\Metal;
 
 /**
@@ -9,8 +10,11 @@ use App\Models\Metal;
  * This stands in for a real market-data feed (e.g. an exchange API) so the
  * rest of the system (ticks, broadcasting, order execution) can be built and
  * demoed without depending on an external, rate-limited, or paid data source.
+ *
+ * The default driver (PRICING_DRIVER=simulator) — see PriceSourceInterface
+ * for how a different driver is swapped in instead.
  */
-class PriceSimulator
+class PriceSimulator implements PriceSourceInterface
 {
     private const BASE_PRICES = [
         'XAU' => 65.00,

@@ -83,13 +83,35 @@ Machine-readable spec: [`openapi.yaml`](./openapi.yaml)
 - **metals** — reference data (code, name, unit, purity). Codes: `XAU` (Gold), `XAG` (Silver), `XPT` (Platinum), `XPD` (Palladium).
 - **price_ticks** — every generated price point, timestamped (`ticked_at`), tied to a metal.
 
-## Simulated pricing
+## Pluggable pricing engine
 
-There's no paid market-data subscription here, so `App\Services\PriceSimulator`
-generates a plausible price via a mean-reverting random walk per metal
-(different base price and volatility per metal). Swapping this for a real
-market-data API later only means changing what feeds `prices:stream` — the
-persistence, broadcasting, and API layers don't change.
+`prices:stream` doesn't depend on any concrete price generator — it depends
+on `App\Contracts\PriceSourceInterface`, and `PricingServiceProvider` binds
+that interface to whichever driver `PRICING_DRIVER` in `.env` names. Which
+driver is active is a config change, not a code change:
+
+| Driver | `PRICING_DRIVER=` | Behavior |
+|---|---|---|
+| **Simulator** (default) | `simulator` | `App\Services\PriceSimulator` — a mean-reverting random walk per metal (different base price and volatility per metal), so ticks look like a real, moving market without needing a paid data subscription. |
+| **Static** | `static` | `App\Services\StaticPriceProvider` — fixed prices from `config/pricing.php`. No randomness, no external calls — useful for a deterministic demo or as a test double. |
+
+Both implement the same two-method contract:
+
+```php
+interface PriceSourceInterface
+{
+    public function next(string $code, float $currentPrice): float;
+    public function seedPrice(Metal $metal): float;
+}
+```
+
+A real market-data API is a third driver away — implement the same
+interface against a live provider (e.g. an HTTP call to a metals-price API),
+register it in `config('pricing.drivers')`, and switch to it with one
+`.env` line. `tests/Feature/PricingServiceProviderTest.php` and the
+"switching to the static driver changes behavior with no code change" case
+in `StreamPricesCommandTest.php` prove the swap actually works end-to-end,
+not just that the interface exists.
 
 ## Related repositories
 

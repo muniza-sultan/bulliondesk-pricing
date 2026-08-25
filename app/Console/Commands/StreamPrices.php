@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Contracts\PriceSourceInterface;
 use App\Models\Metal;
 use App\Models\PriceTick;
-use App\Services\PriceSimulator;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
@@ -17,6 +17,12 @@ use Illuminate\Support\Facades\Redis;
  * Run with: php artisan prices:stream --interval=5
  * Stop with Ctrl+C. In production this would run under a process
  * supervisor (systemd/supervisor) rather than a manually-started terminal.
+ *
+ * Depends on App\Contracts\PriceSourceInterface, not a concrete price
+ * generator — which driver actually supplies prices (the simulated random
+ * walk, a fixed table, a real market-data API) is chosen by PRICING_DRIVER
+ * in .env and resolved by PricingServiceProvider, so this command doesn't
+ * change when the price source does.
  */
 class StreamPrices extends Command
 {
@@ -24,7 +30,7 @@ class StreamPrices extends Command
 
     protected $description = 'Continuously generate and broadcast simulated live metal prices';
 
-    public function handle(PriceSimulator $simulator): int
+    public function handle(PriceSourceInterface $source): int
     {
         $interval = max(1, (int) $this->option('interval'));
         $once = (bool) $this->option('once');
@@ -54,7 +60,7 @@ class StreamPrices extends Command
         // Resolve any string placeholders (metal had no history yet) to a seed price.
         foreach ($metals as $metal) {
             if (is_string($lastPrices[$metal->id])) {
-                $lastPrices[$metal->id] = $simulator->seedPrice($metal);
+                $lastPrices[$metal->id] = $source->seedPrice($metal);
             }
         }
 
@@ -62,14 +68,14 @@ class StreamPrices extends Command
             $tickedAt = now();
 
             foreach ($metals as $metal) {
-                $nextPrice = $simulator->next($metal->code, $lastPrices[$metal->id]);
+                $nextPrice = $source->next($metal->code, $lastPrices[$metal->id]);
                 $lastPrices[$metal->id] = $nextPrice;
 
                 $tick = PriceTick::create([
                     'metal_id' => $metal->id,
                     'price' => $nextPrice,
                     'currency' => 'EUR',
-                    'source' => 'simulated',
+                    'source' => config('pricing.driver', 'simulated'),
                     'ticked_at' => $tickedAt,
                 ]);
 
