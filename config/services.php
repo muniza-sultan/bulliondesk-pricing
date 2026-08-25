@@ -31,4 +31,13 @@ return [
         ],
     ],
 
+    // Real market data for the "live" pricing driver (PRICING_DRIVER=live)
+    // — see App\Services\MetalPriceApiProvider and config/pricing.php.
+    // Free key: https://metalpriceapi.com (100 requests/month on the free
+    // tier, which is why that driver caches aggressively).
+    'metalpriceapi' => [
+        'key' => env('METALPRICEAPI_KEY'),
+        'url' => env('METALPRICEAPI_URL', 'https://api.metalpriceapi.com/v1/latest'),
+    ],
+
 ];

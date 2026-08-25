@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\PriceSourceInterface;
+use App\Services\MetalPriceApiProvider;
 use App\Services\PriceSimulator;
 use App\Services\StaticPriceProvider;
 use InvalidArgumentException;
@@ -25,6 +26,13 @@ class PricingServiceProviderTest extends TestCase
         config()->set('pricing.driver', 'static');
 
         $this->assertInstanceOf(StaticPriceProvider::class, app(PriceSourceInterface::class));
+    }
+
+    public function test_the_live_driver_is_resolved_when_configured(): void
+    {
+        config()->set('pricing.driver', 'live');
+
+        $this->assertInstanceOf(MetalPriceApiProvider::class, app(PriceSourceInterface::class));
     }
 
     public function test_an_unknown_driver_throws_a_clear_error_instead_of_a_generic_container_failure(): void

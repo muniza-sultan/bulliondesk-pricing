@@ -94,8 +94,9 @@ driver is active is a config change, not a code change:
 |---|---|---|
 | **Simulator** (default) | `simulator` | `App\Services\PriceSimulator` — a mean-reverting random walk per metal (different base price and volatility per metal), so ticks look like a real, moving market without needing a paid data subscription. |
 | **Static** | `static` | `App\Services\StaticPriceProvider` — fixed prices from `config/pricing.php`. No randomness, no external calls — useful for a deterministic demo or as a test double. |
+| **Live** | `live` | `App\Services\MetalPriceApiProvider` — a real quote from [MetalpriceAPI](https://metalpriceapi.com). Requires a free `METALPRICEAPI_KEY` in `.env` (see below). |
 
-Both implement the same two-method contract:
+All three implement the same two-method contract:
 
 ```php
 interface PriceSourceInterface
@@ -105,13 +106,27 @@ interface PriceSourceInterface
 }
 ```
 
-A real market-data API is a third driver away — implement the same
-interface against a live provider (e.g. an HTTP call to a metals-price API),
-register it in `config('pricing.drivers')`, and switch to it with one
-`.env` line. `tests/Feature/PricingServiceProviderTest.php` and the
-"switching to the static driver changes behavior with no code change" case
-in `StreamPricesCommandTest.php` prove the swap actually works end-to-end,
-not just that the interface exists.
+`tests/Feature/PricingServiceProviderTest.php` and the "switching to the
+static driver changes behavior with no code change" case in
+`StreamPricesCommandTest.php` prove the swap actually works end-to-end, not
+just that the interface exists.
+
+### Using the live driver
+
+1. Sign up for a free API key at [metalpriceapi.com](https://metalpriceapi.com) (no credit card required; 100 requests/month on the free tier).
+2. Set in `.env`:
+   ```
+   PRICING_DRIVER=live
+   METALPRICEAPI_KEY=your-key-here
+   ```
+3. Run `php artisan prices:stream` as usual — it now calls out to real market data instead of simulating it.
+
+Because the free tier is rate-limited, `MetalPriceApiProvider` caches a
+successful fetch for `PRICING_LIVE_CACHE_MINUTES` (12 hours by default) and
+reuses it for every metal and every call inside that window, rather than
+calling out on every tick — so this driver is meant to demonstrate a real
+integration works, not to replace the simulator for a fast-moving demo
+feed.
 
 ## Related repositories
 
